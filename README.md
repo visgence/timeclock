@@ -2,13 +2,13 @@
 
 A simple web application for tracking employee time.
 
-### Dependencies
+## Dependencies
 
 docker, nodejs
 OPTIONAL - podman and podman-compose
 All other dependencies will be handled within the docker file.
 
-### Setup (docker compose OR podman-compose)
+## Setup (docker compose OR podman-compose)
 
 Clone repo  
 `git clone https://github.com/visgence/timeclock`
@@ -26,16 +26,16 @@ go to `localhost:8000` in browser
 
 You can log in with username: `admin`, password: `password`
 
-### Reset database
+## Reset database
 
 run `docker compose down`
 run `docker volume rm timeclock_pgdata`
 
-### Disable Jobs
+## Disable Jobs
 
 In `settings.py` set `ENABLE_JOBS` to `False`  
 Running `python manage.py setup` will set up the required default job
 
-### Custom Branding
+## Custom Branding
 
 Replace `time_system/clocker/static/images/logo.png` with your png logo file

@@ -1,13 +1,13 @@
-from django.core.management.base import BaseCommand
-from clocker.models import Employee
-from clocker.models import Shift
-from clocker.models import ShiftSummary
-from delorean import Delorean
 import datetime
-from time import gmtime, strftime
 import json
-from copy import copy
 import logging
+from copy import copy
+
+import pytz
+from clocker.models import Employee, Shift, ShiftSummary
+from django.core.management.base import BaseCommand
+from django.utils.timezone import get_current_timezone, make_aware
+
 logger = logging.getLogger(__name__)
 
 class Command(BaseCommand):
@@ -26,7 +26,7 @@ class Command(BaseCommand):
         parser.add_argument(
             '--timezone',
             default=False,
-            help='Timezone to use, defaults to your location',
+            help='Timezone to use, defaults to settings.TIME_ZONE',
         )
         parser.add_argument(
             '--rate',
@@ -55,12 +55,12 @@ class Command(BaseCommand):
         startDate = datetime.datetime(int(startArr[0]), int(startArr[1]), int(startArr[2]))
         endDate = datetime.datetime(int(endArr[0]), int(endArr[1]), int(endArr[2]))
         endDate += datetime.timedelta(0, 86399)
-        timezone = strftime("%Z", gmtime())
+        tz = get_current_timezone()
         if options['timezone']:
-            timezone = options['timezone']
+            tz = pytz.timezone(options['timezone'])
 
-        start = "{}".format(Delorean(datetime=startDate, timezone=timezone).naive)
-        end = "{}".format(Delorean(datetime=endDate, timezone=timezone).naive)
+        start = make_aware(startDate, tz)
+        end = make_aware(endDate, tz)
 
         employees = {}
         for i in Employee.objects.all():

@@ -1,14 +1,20 @@
 
 # Django imports
-from django.views.generic.base import View
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, HttpResponseNotFound
-from django.core.paginator import Paginator
-from django.core.exceptions import ValidationError
+import logging
 
 # Local imports
-from clocker.models import Shift, Employee
+from clocker.models import Employee, Shift
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.http import (
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseForbidden,
+    HttpResponseNotFound,
+)
+from django.views.generic.base import View
 from settings import DT_FORMAT
-import logging
+
 logger = logging.getLogger(__name__)
 
 # System imports
@@ -17,7 +23,8 @@ try:
 except ImportError:
     import json
 
-from datetime import datetime
+from clocker.time_utils import from_timestamp, local_datetime
+from django.utils import timezone
 
 
 class ShiftView(View):
@@ -45,7 +52,7 @@ class ShiftView(View):
                 if value == '':
                     value = None
                 else:
-                    value = datetime.strptime(value, DT_FORMAT)
+                    value = local_datetime(value, DT_FORMAT)
 
             setattr(shift, field, value)
 
@@ -130,11 +137,11 @@ class ShiftsView(View):
             except Exception:
                 self.returnData.update({
                     'shifts': [],
-                    'first_shift': str(datetime.now())
+                    'first_shift': str(timezone.localtime())
                 })
             else:
-                starting_date = datetime.fromtimestamp(int(request.GET['starting_timestamp'])).strftime('%Y-%m-%d %H:%S')
-                ending_date = datetime.fromtimestamp(int(request.GET['ending_timestamp'])).strftime('%Y-%m-%d %H:%S')
+                starting_date = from_timestamp(int(request.GET['starting_timestamp']))
+                ending_date = from_timestamp(int(request.GET['ending_timestamp']))
                 shifts = Shift.objects.filter(employee=employee, time_in__range=[starting_date, ending_date]).order_by('-time_in')
                 self.returnData.update({
                     'shifts': [s.toDict() for s in shifts],

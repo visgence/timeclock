@@ -1,21 +1,22 @@
 
 # Django imports
-from django.db import models
-from django.db import transaction
-from django.db.models import Q
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
-from django.core.exceptions import ValidationError
+import logging
+import re
 
 # System Imports
-from datetime import datetime
 from decimal import Decimal
-import re
 
 # Local imports
 from chucho.models import ChuchoManager
 from clocker.hashMethods import hash64
+from clocker.time_utils import end_of_day, from_timestamp, local_strftime, start_of_day
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from django.db.models import Q
+from django.utils import timezone
 from settings import DT_FORMAT
-import logging
+
 logger = logging.getLogger(__name__)
 
 
@@ -145,7 +146,7 @@ class Employee(AbstractBaseUser):
     email = models.EmailField('email address', blank=True)
     is_superuser = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
-    date_joined = models.DateTimeField(default=datetime.now)
+    date_joined = models.DateTimeField(default=timezone.now)
     color = models.CharField(max_length=32, blank=True)
     objects = EmployeeManager()
 
@@ -222,12 +223,12 @@ class Employee(AbstractBaseUser):
 
         assert not self.isClockedIn(), "Error clocking Employee in. Employee is already clocked in."
 
-        shift = Shift(employee=self, time_in=datetime.now())
+        shift = Shift(employee=self, time_in=timezone.now())
         try:
             shift.full_clean()
             shift.save()
         except ValidationError as e:
-            msg = "An error occured while clocking you in. %s" % str(e)
+            msg = f"An error occured while clocking you in. {str(e)}"
             raise ValidationError(msg)
 
         return shift
@@ -240,12 +241,12 @@ class Employee(AbstractBaseUser):
         """
 
         shift = self.getCurrentShift()
-        now = datetime.now()
+        now = timezone.now()
         assert self.isClockedIn(), "Error clocking Employee out. Employee is already clocked out"
         assert shift is not None, "Error clocking Employee out. Employee has never clocked in before."
         assert now >= shift.time_in, "Error clocking Employee out. It appears you are clocked in into the future."
 
-        shift.time_out = datetime.now()
+        shift.time_out = now
         try:
             shift.full_clean()
             shift.save()
@@ -417,9 +418,9 @@ class Shift(models.Model):
         ordering = ['-time_in', 'employee']
 
     def __unicode__(self):
-        data = "TIME_IN: " + self.time_in.strftime("%Y-%m-%d %H:%M") + " TIME_OUT: "
+        data = "TIME_IN: " + local_strftime(self.time_in, "%Y-%m-%d %H:%M") + " TIME_OUT: "
         if(self.time_out is not None):
-            data += self.time_out.strftime("%Y-%m-%d %H:%M") + " " + self.employee.first_name + " " + self.employee.last_name
+            data += local_strftime(self.time_out, "%Y-%m-%d %H:%M") + " " + self.employee.first_name + " " + self.employee.last_name
         else:
             data += " " + self.employee.first_name + " " + self.employee.last_name
 
@@ -430,8 +431,8 @@ class Shift(models.Model):
         return {
             "id": self.id,
             "employee": self.employee.toDict(),
-            "time_in":  self.time_in.strftime(DT_FORMAT),
-            "time_out": self.time_out.strftime(DT_FORMAT) if self.time_out is not None else self.time_out,
+            "time_in":  local_strftime(self.time_in, DT_FORMAT),
+            "time_out": local_strftime(self.time_out, DT_FORMAT) if self.time_out is not None else self.time_out,
             "hours":    str(self.hours) if self.hours is not None else self.hours,
             "deleted":  self.deleted
         }
@@ -585,7 +586,7 @@ class ShiftSummary(models.Model):
         unique_together = ('job', 'shift')
 
     def __unicode__(self):
-        data = self.shift.time_in.date().strftime("%Y-%m-%d") + "    EMPLOYEE: " + self.employee.first_name + "  " + self.employee.last_name + "    JOB: " + self.job.name
+        data = timezone.localdate(self.shift.time_in).strftime("%Y-%m-%d") + "    EMPLOYEE: " + self.employee.first_name + "  " + self.employee.last_name + "    JOB: " + self.job.name
         return data
 
 
@@ -760,15 +761,8 @@ class TimesheetManager(models.Manager):
         ts.save()
 
         # Need to make sure to encompass the entire day.
-        start = datetime.fromtimestamp(ts.start)
-        start = start.replace(hour=00)
-        start = start.replace(minute=00)
-        start = start.replace(second=00)
-
-        end = datetime.fromtimestamp(ts.end)
-        end = end.replace(hour=23)
-        end = end.replace(minute=59)
-        end = end.replace(second=59)
+        start = start_of_day(from_timestamp(ts.start).date())
+        end = end_of_day(from_timestamp(ts.end).date())
 
         shifts = Shift.objects.filter(time_in__gte=start, time_out__lte=end, deleted=False, employee=ts.employee)
         ts.shifts.set(shifts)
@@ -802,7 +796,7 @@ class Timesheet(models.Model):
             "hourly_rate": str(self.hourly_rate)
         }
         if self.signatureDate is not None:
-            myDict["signatureDate"] = self.signatureDate.strftime(DT_FORMAT)
+            myDict["signatureDate"] = local_strftime(self.signatureDate, DT_FORMAT)
         return myDict
 
     def sign(self, user):
@@ -811,7 +805,8 @@ class Timesheet(models.Model):
 
         strToHash = str(self.start) + str(self.end)
         strToHash += self.employee.username
-        strToHash += "".join([s.time_in.strftime('%s')+s.time_out.strftime('%s')+s.employee.username for s in self.shifts.all()])
+        # '%s' is evaluated against the local wall-clock time, matching how signatures were computed before USE_TZ.
+        strToHash += "".join([local_strftime(s.time_in, '%s')+local_strftime(s.time_out, '%s')+s.employee.username for s in self.shifts.all()])
         self.signature = hash64(strToHash)
-        self.signatureDate = datetime.now()
+        self.signatureDate = timezone.now()
         self.save()

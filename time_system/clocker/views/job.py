@@ -1,21 +1,20 @@
 
 # System Imports
-from datetime import datetime, timedelta
-from decimal import Decimal
 from collections import OrderedDict
-
-# Django Imports
-from django.template import RequestContext, loader
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
-from django.shortcuts import render
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from operator import itemgetter
+
 # Local Imports
 from clocker.models import Employee, Job
-from settings import ENABLE_JOBS
-from datetime import date, timedelta
-from time import gmtime, strftime
+from clocker.time_utils import end_of_day, start_of_day
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
+
+# Django Imports
+from django.template import loader
+from django.utils import timezone
 from find_missing_by_date import findMissingByDate
-from clocker.views.timesheet import getPayPeriod
+from settings import ENABLE_JOBS
 
 
 def jobBreakdown(request):
@@ -89,19 +88,13 @@ def getWeekdayRange(start=None, end=None):
         start = datetime.strptime(start, dateForm)
         end = datetime.strptime(end, dateForm)
     else:
-        today = datetime.today()
+        today = timezone.localdate()
         start = today - timedelta(today.weekday())
         end = start + timedelta(6)
 
-    start = start.replace(hour=00)
-    start = start.replace(minute=00)
-    start = start.replace(second=00)
-    start = start.replace(microsecond=00)
-
-    end = end.replace(hour=23)
-    end = end.replace(minute=59)
-    end = end.replace(second=59)
-    end = end.replace(microsecond=00)
+    # start/end are naive datetimes or dates here; anchor them to local midnight / end of day.
+    start = start_of_day(start.date() if isinstance(start, datetime) else start)
+    end = end_of_day(end.date() if isinstance(end, datetime) else end)
 
     assert start <= end, "Start date %s is greater than the end date %s" % (str(start), str(end))
     return (start, end)
@@ -191,7 +184,7 @@ def getJobsBreakdown(employees=None, start=None, end=None):
     for job, data in jobData['jobs'].items():
         data['summaries'] = sorted(data['summaries'], key=lambda summary: summary.shift.time_in, reverse=True)
         for i in data['summaries']:
-            i.shift.time_in = datetime.date(i.shift.time_in).strftime("%b. %d, %Y")
+            i.shift.time_in = timezone.localdate(i.shift.time_in).strftime("%b. %d, %Y")
 
     # Calculate percentages as a Decimal
     for jobN, jobD in jobData['jobs'].items():
@@ -217,7 +210,7 @@ def missingShifts(request):
     if not employee.is_superuser or not ENABLE_JOBS:
         return HttpResponseRedirect('/timeclock/')
 
-    today = date.today()
+    today = timezone.localdate()
     start_week = today - timedelta(today.weekday())
 
     missing_shifts = []
