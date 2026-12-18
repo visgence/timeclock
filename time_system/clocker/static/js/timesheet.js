@@ -110,7 +110,7 @@ $(() => {
             }
 
             if (vars.hasOwnProperty('signatureDate')) {
-                this.signedOnMsg = 'Signed on ' + vars.signatureDate;
+                this.signedOnMsg = 'Signed on ' + formatLocalDateTime(new Date(vars.signatureDate));
             }
             this.rebuild(vars);
         }.bind(this);
@@ -169,6 +169,7 @@ $(() => {
 
             return $.get(url, (resp) => {
                 __this.payData(resp);
+                localizeTimes($('#timesheet-' + __this.id).get(0));
             })
                 .always(() => {
                     __this.isBusy(false);

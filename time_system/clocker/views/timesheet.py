@@ -1,23 +1,29 @@
 
 
 # Django imports
-from django.shortcuts import render
-from django.views.generic.base import View
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
-from django.core.paginator import Paginator
-from django.core.exceptions import ValidationError
+import logging
+
+import check_db
 
 # Local imports
 from clocker.models import Employee, Shift, Timesheet
-import check_db
-import logging
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
+from django.shortcuts import render
+from django.views.generic.base import View
+
 logger = logging.getLogger(__name__)
 
 # System imports
-from datetime import timedelta, datetime, date
-from decimal import Decimal
-from django.db.models import Q
 from copy import deepcopy
+from datetime import date, timedelta
+from decimal import Decimal
+
+from clocker.time_utils import from_timestamp, local_datetime
+from django.db.models import Q
+from django.utils import timezone
+
 try:
     import simplejson as json
 except ImportError:
@@ -30,7 +36,7 @@ class TimesheetsView(View):
     }
 
     def get(self, request):
-        logger.debug((json.dumps(request.GET, indent =4)))
+        logger.debug(json.dumps(request.GET, indent =4))
 
         accept = request.META['HTTP_ACCEPT']
         user = request.user
@@ -142,8 +148,8 @@ class TimesheetView(View):
         #     return HttpResponse(json.dumps({'timesheetList': timesheets}), content_type="application/json")
 
         check_db.main()
-        start = date.fromtimestamp(timesheet.start)
-        end = date.fromtimestamp(timesheet.end)
+        start = from_timestamp(timesheet.start).date()
+        end = from_timestamp(timesheet.end).date()
         empUsername = timesheet.employee.username
 
         pay_data = getPayPeriod(str(start), str(end), empUsername, timesheet.hourly_rate)
@@ -193,11 +199,11 @@ def getPayPeriod(start_time, end_time, user_name, hourly_rate=None):
     logger.debug(overtime_rate)
     # make sure we have actual date ranges coming in
     if(start_time == "" or end_time == ""):
-        start_time = datetime.strftime(datetime.now(), '%Y-%m-%d')
-        end_time = datetime.strftime(datetime.now(), '%Y-%m-%d')
+        start_time = timezone.localdate().strftime('%Y-%m-%d')
+        end_time = start_time
 
-    start_date = datetime.strptime(start_time, '%Y-%m-%d')
-    end_date = datetime.strptime(end_time + " 23:59:59", '%Y-%m-%d %H:%M:%S')
+    start_date = local_datetime(start_time, '%Y-%m-%d')
+    end_date = local_datetime(end_time + " 23:59:59", '%Y-%m-%d %H:%M:%S')
 
     # Get weekly period for our start and end range
     period_range = get_week_range(start_date, end_date)
@@ -329,14 +335,11 @@ def get_daily_hours(date, start, end, user_name):
 
             hours = shift.hours
 
-            str_time_in = time_in.strftime('%I:%M %p')
-            str_time_out = time_out.strftime('%I:%M %p')
-
             if(time_in >= start and time_out <= end):
-                shift_info.append({'in': str_time_in, 'out': str_time_out, 'total': hours, 'display_flag': 'True'})
+                shift_info.append({'in': time_in, 'out': time_out, 'total': hours, 'display_flag': 'True'})
                 adjusted_time += hours
             else:
-                shift_info.append({'in': str_time_in, 'out': str_time_out, 'total': hours, 'display_flag': 'False'})
+                shift_info.append({'in': time_in, 'out': time_out, 'total': hours, 'display_flag': 'False'})
 
             daily_total += hours
             if daily_total > Decimal(24.0):
