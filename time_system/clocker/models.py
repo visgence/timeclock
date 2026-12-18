@@ -9,13 +9,12 @@ from decimal import Decimal
 # Local imports
 from chucho.models import ChuchoManager
 from clocker.hashMethods import hash64
-from clocker.time_utils import end_of_day, from_timestamp, local_strftime, start_of_day
+from clocker.time_utils import end_of_day, from_timestamp, iso_format, local_strftime, start_of_day
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
-from settings import DT_FORMAT
 
 logger = logging.getLogger(__name__)
 
@@ -431,8 +430,8 @@ class Shift(models.Model):
         return {
             "id": self.id,
             "employee": self.employee.toDict(),
-            "time_in":  local_strftime(self.time_in, DT_FORMAT),
-            "time_out": local_strftime(self.time_out, DT_FORMAT) if self.time_out is not None else self.time_out,
+            "time_in":  iso_format(self.time_in),
+            "time_out": iso_format(self.time_out) if self.time_out is not None else self.time_out,
             "hours":    str(self.hours) if self.hours is not None else self.hours,
             "deleted":  self.deleted
         }
@@ -796,7 +795,7 @@ class Timesheet(models.Model):
             "hourly_rate": str(self.hourly_rate)
         }
         if self.signatureDate is not None:
-            myDict["signatureDate"] = local_strftime(self.signatureDate, DT_FORMAT)
+            myDict["signatureDate"] = iso_format(self.signatureDate)
         return myDict
 
     def sign(self, user):

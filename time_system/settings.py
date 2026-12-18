@@ -14,8 +14,7 @@ ADMINS = (
 
 # AUTH_USER_MODEL = "clocker.Employee"
 
-# Global time format for datetime objects
-DT_FORMAT = "%m/%d/%Y %H:%M:%S"
+# Global format for date objects
 D_FORMAT = "%m/%d/%Y"
 
 AUTH_USER_MODEL = "clocker.Employee"

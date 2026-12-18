@@ -13,7 +13,6 @@ from django.http import (
     HttpResponseNotFound,
 )
 from django.views.generic.base import View
-from settings import DT_FORMAT
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +22,7 @@ try:
 except ImportError:
     import json
 
-from clocker.time_utils import from_timestamp, local_datetime
+from clocker.time_utils import from_timestamp, iso_format, parse_iso
 from django.utils import timezone
 
 
@@ -52,7 +51,10 @@ class ShiftView(View):
                 if value == '':
                     value = None
                 else:
-                    value = local_datetime(value, DT_FORMAT)
+                    try:
+                        value = parse_iso(value)
+                    except (TypeError, ValueError) as e:
+                        return HttpResponseBadRequest(json.dumps([{field: [str(e)]}]), content_type='application/json')
 
             setattr(shift, field, value)
 
@@ -137,7 +139,7 @@ class ShiftsView(View):
             except Exception:
                 self.returnData.update({
                     'shifts': [],
-                    'first_shift': str(timezone.localtime())
+                    'first_shift': iso_format(timezone.now())
                 })
             else:
                 starting_date = from_timestamp(int(request.GET['starting_timestamp']))

@@ -2,7 +2,6 @@ import logging
 from datetime import date, timedelta
 
 from clocker.models import Employee
-from clocker.time_utils import local_strftime
 from clocker.views.timesheet import getPayPeriod
 from django.shortcuts import render
 from django.utils import timezone
@@ -21,17 +20,17 @@ def mainPage(request):
     status = employee.isClockedIn()
     recent_shift = employee.getCurrentShift()
 
-    time_stamp = ""
+    time_stamp = None
     message = "It appears that you have never clocked in before.\
                 Please clock in to start using Timeclock!"
 
     if recent_shift is not None:
-        time_stamp = local_strftime(recent_shift.time_in, "%B %d, %Y, %I:%M %p (%Z)")
+        time_stamp = recent_shift.time_in
 
         message = "You are clocked in. You clocked in at "
     if recent_shift is not None and not status:
         message = "You are clocked out. You last clocked out at "
-        time_stamp = local_strftime(recent_shift.time_out, "%B %d, %Y, %I:%M %p (%Z)")
+        time_stamp = recent_shift.time_out
 
     today = timezone.localdate()
     start_week = today - timedelta(today.weekday())
@@ -47,7 +46,7 @@ def mainPage(request):
         for i in findMissing():
             if employee.toDict()["id"] == i.toDict()["employee"]["id"]:
                 missing_shifts.append(
-                    {"link": i.toDict()["id"], "date": i.toDict()["time_out"]}
+                    {"link": i.toDict()["id"], "date": i.time_out}
                 )
 
     context = {

@@ -20,7 +20,7 @@ from copy import deepcopy
 from datetime import date, timedelta
 from decimal import Decimal
 
-from clocker.time_utils import from_timestamp, local_datetime, local_strftime
+from clocker.time_utils import from_timestamp, local_datetime
 from django.db.models import Q
 from django.utils import timezone
 
@@ -335,14 +335,11 @@ def get_daily_hours(date, start, end, user_name):
 
             hours = shift.hours
 
-            str_time_in = local_strftime(time_in, '%I:%M %p')
-            str_time_out = local_strftime(time_out, '%I:%M %p')
-
             if(time_in >= start and time_out <= end):
-                shift_info.append({'in': str_time_in, 'out': str_time_out, 'total': hours, 'display_flag': 'True'})
+                shift_info.append({'in': time_in, 'out': time_out, 'total': hours, 'display_flag': 'True'})
                 adjusted_time += hours
             else:
-                shift_info.append({'in': str_time_in, 'out': str_time_out, 'total': hours, 'display_flag': 'False'})
+                shift_info.append({'in': time_in, 'out': time_out, 'total': hours, 'display_flag': 'False'})
 
             daily_total += hours
             if daily_total > Decimal(24.0):

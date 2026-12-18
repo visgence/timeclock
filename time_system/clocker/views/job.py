@@ -183,8 +183,6 @@ def getJobsBreakdown(employees=None, start=None, end=None):
 
     for job, data in jobData['jobs'].items():
         data['summaries'] = sorted(data['summaries'], key=lambda summary: summary.shift.time_in, reverse=True)
-        for i in data['summaries']:
-            i.shift.time_in = timezone.localdate(i.shift.time_in).strftime("%b. %d, %Y")
 
     # Calculate percentages as a Decimal
     for jobN, jobD in jobData['jobs'].items():
@@ -228,7 +226,7 @@ def missingShifts(request):
         missing_shifts.append({
             "user": i.toDict()['employee']['username'],
             "link": i.toDict()['id'],
-            "date": i.toDict()['time_out']
+            "date": i.time_out
         })
     missing_shifts.sort(key=itemgetter("user"))
     context = {
