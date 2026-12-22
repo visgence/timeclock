@@ -1,4 +1,3 @@
-
 # Django imports
 import logging
 import re
@@ -9,7 +8,13 @@ from decimal import Decimal
 # Local imports
 from chucho.models import ChuchoManager
 from clocker.hashMethods import hash64
-from clocker.time_utils import end_of_day, from_timestamp, iso_format, local_strftime, start_of_day
+from clocker.time_utils import (
+    end_of_day,
+    from_timestamp,
+    iso_format,
+    local_strftime,
+    start_of_day,
+)
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
@@ -88,12 +93,14 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an Auth User' % str(user))
+            raise TypeError("%s is not an Auth User" % str(user))
 
         try:
             u = self.get(id=pk)
         except Employee.DoesNotExist:
-            raise Employee.DoesNotExist("An Employee does not exist for the primary key %s." % str(pk))
+            raise Employee.DoesNotExist(
+                "An Employee does not exist for the primary key %s." % str(pk)
+            )
 
         if user.is_superuser:
             return u
@@ -102,18 +109,22 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
     def search(self, search_str, operator=None, column=None):
         """Overwrite chucho default search for user."""
         # Regexes to trigger different kinds of searches.
-        pattern_name1 = r'^\s*(.+)\s+(.+)\s*$'
-        pattern_name2 = r'^\s*(.+),\s*(.+)\s*$'
-        pattern_username = r'^\s*(.+)\s*$'
+        pattern_name1 = r"^\s*(.+)\s+(.+)\s*$"
+        pattern_name2 = r"^\s*(.+),\s*(.+)\s*$"
+        pattern_username = r"^\s*(.+)\s*$"
 
         q_list = []
         m = re.match(pattern_name1, search_str, re.I)
         if m is not None:
-            q_list.append(Q(first_name__icontains=m.group(1), last_name__icontains=m.group(2)))
+            q_list.append(
+                Q(first_name__icontains=m.group(1), last_name__icontains=m.group(2))
+            )
 
         m = re.match(pattern_name2, search_str, re.I)
         if m is not None:
-            q_list.append(Q(first_name__icontains=m.group(2), last_name__icontains=m.group(1)))
+            q_list.append(
+                Q(first_name__icontains=m.group(2), last_name__icontains=m.group(1))
+            )
 
         m = re.match(pattern_username, search_str, re.I)
         if m is not None:
@@ -135,14 +146,16 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
 
 
 class Employee(AbstractBaseUser):
-    hire_date = models.DateField('date employee was hired')
+    hire_date = models.DateField("date employee was hired")
     has_salary = models.BooleanField(default=False)
-    hourly_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    hourly_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True
+    )
     salary = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
-    username = models.TextField(unique=True,max_length=40)
+    username = models.TextField(unique=True, max_length=40)
     first_name = models.TextField()
     last_name = models.TextField()
-    email = models.EmailField('email address', blank=True)
+    email = models.EmailField("email address", blank=True)
     is_superuser = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     date_joined = models.DateTimeField(default=timezone.now)
@@ -150,27 +163,26 @@ class Employee(AbstractBaseUser):
     objects = EmployeeManager()
 
     is_staff = True
-    
-    
+
     def has_module_perms(self, app_label):
         return True
-    
+
     def has_perm(self, perm_list, obj=None):
         return True
 
     USERNAME_FIELD = "username"
 
     column_options = {
-        'id': {'grid_column': False},
-        'password': {'_type': 'password', 'grid_column': False},
-        'date_joined': {'grid_column': False},
-        'last_login': {'grid_column': False, '_editable': False}
-        }
+        "id": {"grid_column": False},
+        "password": {"_type": "password", "grid_column": False},
+        "date_joined": {"grid_column": False},
+        "last_login": {"grid_column": False, "_editable": False},
+    }
 
-    search_fields = ['username', 'first_name', 'last_name']
+    search_fields = ["username", "first_name", "last_name"]
 
     class Meta:
-        ordering = ['username']
+        ordering = ["username"]
 
     def __unicode__(self):
 
@@ -186,13 +198,13 @@ class Employee(AbstractBaseUser):
 
     def toDict(self):
         return {
-            "id":           self.id,
-            "username":     self.username,
-            "first_name":   self.first_name,
-            "last_name":    self.last_name,
+            "id": self.id,
+            "username": self.username,
+            "first_name": self.first_name,
+            "last_name": self.last_name,
             "is_superuser": self.is_superuser,
-            "is_active":    self.is_active,
-            "employee_color": self.color
+            "is_active": self.is_active,
+            "employee_color": self.color,
         }
 
     def can_view(self, user):
@@ -206,7 +218,7 @@ class Employee(AbstractBaseUser):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an auth user' % str(user))
+            raise TypeError("%s is not an auth user" % str(user))
 
         if user.is_superuser or user == self:
             return True
@@ -220,7 +232,9 @@ class Employee(AbstractBaseUser):
         ' Returns: The newly saved shift if clocked in successfully.
         """
 
-        assert not self.isClockedIn(), "Error clocking Employee in. Employee is already clocked in."
+        assert (
+            not self.isClockedIn()
+        ), "Error clocking Employee in. Employee is already clocked in."
 
         shift = Shift(employee=self, time_in=timezone.now())
         try:
@@ -241,9 +255,15 @@ class Employee(AbstractBaseUser):
 
         shift = self.getCurrentShift()
         now = timezone.now()
-        assert self.isClockedIn(), "Error clocking Employee out. Employee is already clocked out"
-        assert shift is not None, "Error clocking Employee out. Employee has never clocked in before."
-        assert now >= shift.time_in, "Error clocking Employee out. It appears you are clocked in into the future."
+        assert (
+            self.isClockedIn()
+        ), "Error clocking Employee out. Employee is already clocked out"
+        assert (
+            shift is not None
+        ), "Error clocking Employee out. Employee has never clocked in before."
+        assert (
+            now >= shift.time_in
+        ), "Error clocking Employee out. It appears you are clocked in into the future."
 
         shift.time_out = now
         try:
@@ -271,7 +291,7 @@ class Employee(AbstractBaseUser):
             raise Shift.MultipleObjectsReturned(msg)
 
         try:
-            return Shift.objects.filter(employee=self).latest('time_out')
+            return Shift.objects.filter(employee=self).latest("time_out")
         except Shift.DoesNotExist:
             return None
 
@@ -305,10 +325,16 @@ class Employee(AbstractBaseUser):
 
         assert isinstance(job, Job), "%s is not a Job instance" % str(job)
 
-        summaries = ShiftSummary.objects.filter(shift__deleted=False, employee=self, job=job, shift__time_in__lte=end, shift__time_out__gte=start)
+        summaries = ShiftSummary.objects.filter(
+            shift__deleted=False,
+            employee=self,
+            job=job,
+            shift__time_in__lte=end,
+            shift__time_out__gte=start,
+        )
         hours = 0.0
         for summary in summaries:
-            hours += summary.hours/3600.0
+            hours += summary.hours / 3600.0
 
         return hours
 
@@ -330,12 +356,14 @@ class ShiftManager(ChuchoManager):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an Auth User' % str(user))
+            raise TypeError("%s is not an Auth User" % str(user))
 
         try:
             u = self.get(id=pk)
         except Shift.DoesNotExist:
-            raise Shift.DoesNotExist("A Shift does not exist for the primary key %s." % str(pk))
+            raise Shift.DoesNotExist(
+                "A Shift does not exist for the primary key %s." % str(pk)
+            )
 
         if user.is_superuser or u.employee == user:
             return u
@@ -397,29 +425,35 @@ class ShiftManager(ChuchoManager):
 
 
 class Shift(models.Model):
-    employee = models.ForeignKey('Employee', on_delete=models.PROTECT)
-    time_in = models.DateTimeField('clock in time')
-    time_out = models.DateTimeField('clock out time', null=True, blank=True)
+    employee = models.ForeignKey("Employee", on_delete=models.PROTECT)
+    time_in = models.DateTimeField("clock in time")
+    time_out = models.DateTimeField("clock out time", null=True, blank=True)
     hours = models.DecimalField(null=True, blank=True, decimal_places=2, max_digits=4)
     deleted = models.BooleanField(default=False)
 
     objects = ShiftManager()
 
-    column_options = {
-        'id': {'grid_column': False}
-        }
+    column_options = {"id": {"grid_column": False}}
 
     # chucho omni search fields
-    search_fields = ['id', 'employee', 'time_in', 'time_out']
+    search_fields = ["id", "employee", "time_in", "time_out"]
 
     class Meta:
-        db_table = 'Shift'
-        ordering = ['-time_in', 'employee']
+        db_table = "Shift"
+        ordering = ["-time_in", "employee"]
 
     def __unicode__(self):
-        data = "TIME_IN: " + local_strftime(self.time_in, "%Y-%m-%d %H:%M") + " TIME_OUT: "
-        if(self.time_out is not None):
-            data += local_strftime(self.time_out, "%Y-%m-%d %H:%M") + " " + self.employee.first_name + " " + self.employee.last_name
+        data = (
+            "TIME_IN: " + local_strftime(self.time_in, "%Y-%m-%d %H:%M") + " TIME_OUT: "
+        )
+        if self.time_out is not None:
+            data += (
+                local_strftime(self.time_out, "%Y-%m-%d %H:%M")
+                + " "
+                + self.employee.first_name
+                + " "
+                + self.employee.last_name
+            )
         else:
             data += " " + self.employee.first_name + " " + self.employee.last_name
 
@@ -430,16 +464,20 @@ class Shift(models.Model):
         return {
             "id": self.id,
             "employee": self.employee.toDict(),
-            "time_in":  iso_format(self.time_in),
-            "time_out": iso_format(self.time_out) if self.time_out is not None else self.time_out,
-            "hours":    str(self.hours) if self.hours is not None else self.hours,
-            "deleted":  self.deleted
+            "time_in": iso_format(self.time_in),
+            "time_out": (
+                iso_format(self.time_out)
+                if self.time_out is not None
+                else self.time_out
+            ),
+            "hours": str(self.hours) if self.hours is not None else self.hours,
+            "deleted": self.deleted,
         }
 
     def save(self, *args, **kwargs):
         if self.time_out is not None:
             diff = self.time_out - self.time_in
-            hours = Decimal(diff.total_seconds()/3600).quantize(Decimal('1.00'))
+            hours = Decimal(diff.total_seconds() / 3600).quantize(Decimal("1.00"))
             self.hours = hours
         else:
             self.hours = None
@@ -457,7 +495,7 @@ class Shift(models.Model):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an auth user' % str(user))
+            raise TypeError("%s is not an auth user" % str(user))
 
         if user.is_superuser or user == self.employee:
             return True
@@ -475,7 +513,7 @@ class Shift(models.Model):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an Employee' % str(user))
+            raise TypeError("%s is not an Employee" % str(user))
 
         if user.is_superuser or user == self.employee:
             return True
@@ -496,12 +534,14 @@ class ShiftSummaryManager(ChuchoManager):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an Auth User' % str(user))
+            raise TypeError("%s is not an Auth User" % str(user))
 
         try:
             u = self.get(id=pk)
         except ShiftSummary.DoesNotExist:
-            raise ShiftSummary.DoesNotExist("A ShiftSummary does not exist for the primary key %s." % str(pk))
+            raise ShiftSummary.DoesNotExist(
+                "A ShiftSummary does not exist for the primary key %s." % str(pk)
+            )
 
         if user.is_superuser or u.employee == user:
             return u
@@ -563,29 +603,35 @@ class ShiftSummaryManager(ChuchoManager):
 
 
 class ShiftSummary(models.Model):
-    job = models.ForeignKey('Job', on_delete=models.PROTECT)
-    employee = models.ForeignKey('Employee', on_delete=models.PROTECT)
-    shift = models.ForeignKey('Shift', on_delete=models.PROTECT)
-    hours = models.IntegerField('total hours')
+    job = models.ForeignKey("Job", on_delete=models.PROTECT)
+    employee = models.ForeignKey("Employee", on_delete=models.PROTECT)
+    shift = models.ForeignKey("Shift", on_delete=models.PROTECT)
+    hours = models.IntegerField("total hours")
     miles = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
-    note = models.TextField('notes about job', blank=True)
+    note = models.TextField("notes about job", blank=True)
 
     objects = ShiftSummaryManager()
 
-    column_options = {
-        'id': {'grid_column': False}
-        }
+    column_options = {"id": {"grid_column": False}}
 
     # chucho omni search fields
-    search_fields = ['id', 'job', 'employee', 'shift']
+    search_fields = ["id", "job", "employee", "shift"]
 
     class Meta:
-        db_table = 'Shift Summary'
-        ordering = ['shift', 'employee', 'job']
-        unique_together = ('job', 'shift')
+        db_table = "Shift Summary"
+        ordering = ["shift", "employee", "job"]
+        unique_together = ("job", "shift")
 
     def __unicode__(self):
-        data = timezone.localdate(self.shift.time_in).strftime("%Y-%m-%d") + "    EMPLOYEE: " + self.employee.first_name + "  " + self.employee.last_name + "    JOB: " + self.job.name
+        data = (
+            timezone.localdate(self.shift.time_in).strftime("%Y-%m-%d")
+            + "    EMPLOYEE: "
+            + self.employee.first_name
+            + "  "
+            + self.employee.last_name
+            + "    JOB: "
+            + self.job.name
+        )
         return data
 
 
@@ -601,12 +647,14 @@ class JobManager(ChuchoManager):
         ' Return: Job identified by pk if user can edit it, otherwise None.
         """
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an Auth User' % str(user))
+            raise TypeError("%s is not an Auth User" % str(user))
 
         try:
             u = self.get(id=pk)
         except Job.DoesNotExist:
-            raise Job.DoesNotExist("A Job does not exist for the primary key %s." % str(pk))
+            raise Job.DoesNotExist(
+                "A Job does not exist for the primary key %s." % str(pk)
+            )
 
         if user.is_superuser:
             return u
@@ -679,24 +727,24 @@ class JobManager(ChuchoManager):
 
 
 class Job(models.Model):
-    name = models.TextField('job name')
-    description = models.TextField('job description')
-    billable_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    name = models.TextField("job name")
+    description = models.TextField("job description")
+    billable_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, null=True, blank=True
+    )
     budget = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
     is_active = models.BooleanField()
 
     objects = JobManager()
 
-    column_options = {
-        'id': {'grid_column': False}
-        }
+    column_options = {"id": {"grid_column": False}}
 
     # chucho omni search fields
-    search_fields = ['id', 'name', 'description']
+    search_fields = ["id", "name", "description"]
 
     class Meta:
-        db_table = 'Job'
-        ordering = ['-is_active', 'name']
+        db_table = "Job"
+        ordering = ["-is_active", "name"]
 
     def __unicode__(self):
         return self.name
@@ -712,13 +760,15 @@ class Job(models.Model):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError('%s is not an auth user' % str(user))
+            raise TypeError("%s is not an auth user" % str(user))
 
         return True
 
     def get_summaries(self, employee, start=None, end=None):
 
-        summaries = self.shiftsummary_set.filter(employee=employee, shift__deleted=False)
+        summaries = self.shiftsummary_set.filter(
+            employee=employee, shift__deleted=False
+        )
 
         if start is not None:
             summaries = summaries.filter(shift__time_out__gte=start)
@@ -736,7 +786,7 @@ class TimesheetManager(models.Manager):
             raise TypeError("%s is not an Auth User" % str(user))
 
         if user.is_superuser:
-            return self.order_by('-id')[:50]
+            return self.order_by("-id")[:50]
 
         return self.filter(employee=user)
 
@@ -753,8 +803,14 @@ class TimesheetManager(models.Manager):
 
         ts = Timesheet(**data)
 
-        timesheets = self.filter(start__lte=ts.end, end__gte=ts.start, employee=ts.employee)
-        assert timesheets.count() <= 0, "There is already a timesheet for employee %s for this pay period." % str(ts.employee)
+        timesheets = self.filter(
+            start__lte=ts.end, end__gte=ts.start, employee=ts.employee
+        )
+        assert (
+            timesheets.count() <= 0
+        ), "There is already a timesheet for employee %s for this pay period." % str(
+            ts.employee
+        )
 
         ts.full_clean()
         ts.save()
@@ -763,7 +819,9 @@ class TimesheetManager(models.Manager):
         start = start_of_day(from_timestamp(ts.start).date())
         end = end_of_day(from_timestamp(ts.end).date())
 
-        shifts = Shift.objects.filter(time_in__gte=start, time_out__lte=end, deleted=False, employee=ts.employee)
+        shifts = Shift.objects.filter(
+            time_in__gte=start, time_out__lte=end, deleted=False, employee=ts.employee
+        )
         ts.shifts.set(shifts)
 
         return ts
@@ -771,10 +829,12 @@ class TimesheetManager(models.Manager):
 
 class Timesheet(models.Model):
 
-    shifts = models.ManyToManyField('shift')
+    shifts = models.ManyToManyField("shift")
     start = models.BigIntegerField()
     end = models.BigIntegerField()
-    employee = models.ForeignKey('Employee', related_name="timesheet_set", on_delete=models.PROTECT)
+    employee = models.ForeignKey(
+        "Employee", related_name="timesheet_set", on_delete=models.PROTECT
+    )
     hourly_rate = models.DecimalField(max_digits=5, decimal_places=2)
     signature = models.TextField(blank=True)
     signatureDate = models.DateTimeField(null=True, blank=True)
@@ -782,7 +842,7 @@ class Timesheet(models.Model):
     objects = TimesheetManager()
 
     class Meta:
-        ordering = ['-end']
+        ordering = ["-end"]
 
     def toDict(self):
         myDict = {
@@ -792,7 +852,7 @@ class Timesheet(models.Model):
             "end": self.end,
             "employee": self.employee.toDict(),
             "signature": self.signature,
-            "hourly_rate": str(self.hourly_rate)
+            "hourly_rate": str(self.hourly_rate),
         }
         if self.signatureDate is not None:
             myDict["signatureDate"] = iso_format(self.signatureDate)
@@ -805,7 +865,14 @@ class Timesheet(models.Model):
         strToHash = str(self.start) + str(self.end)
         strToHash += self.employee.username
         # '%s' is evaluated against the local wall-clock time, matching how signatures were computed before USE_TZ.
-        strToHash += "".join([local_strftime(s.time_in, '%s')+local_strftime(s.time_out, '%s')+s.employee.username for s in self.shifts.all()])
+        strToHash += "".join(
+            [
+                local_strftime(s.time_in, "%s")
+                + local_strftime(s.time_out, "%s")
+                + s.employee.username
+                for s in self.shifts.all()
+            ]
+        )
         self.signature = hash64(strToHash)
         self.signatureDate = timezone.now()
         self.save()

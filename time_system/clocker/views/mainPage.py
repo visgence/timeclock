@@ -10,6 +10,7 @@ from settings import ENABLE_JOBS
 
 logger = logging.getLogger(__name__)
 
+
 def mainPage(request):
 
     employee = request.user
@@ -35,7 +36,7 @@ def mainPage(request):
     today = timezone.localdate()
     start_week = today - timedelta(today.weekday())
     end_week = start_week + timedelta(7)
-    
+
     period_data = get_pay_period(
         start_week.strftime("%Y-%m-%d"),
         end_week.strftime("%Y-%m-%d"),
@@ -46,9 +47,7 @@ def mainPage(request):
     if ENABLE_JOBS:
         for i in findMissing():
             if employee.toDict()["id"] == i.toDict()["employee"]["id"]:
-                missing_shifts.append(
-                    {"link": i.toDict()["id"], "date": i.time_out}
-                )
+                missing_shifts.append({"link": i.toDict()["id"], "date": i.time_out})
 
     context = {
         "employee": employee,

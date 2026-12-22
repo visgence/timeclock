@@ -31,9 +31,8 @@ for i in summaries:
 
 total_miles = 0
 for i in summaries:
-    total_miles+=i.miles
+    total_miles += i.miles
 
 total_miles
-get_ipython().magic('save mileage_calc')
-get_ipython().magic('save mileage_calc 0-27')
-
+get_ipython().magic("save mileage_calc")
+get_ipython().magic("save mileage_calc 0-27")

@@ -25,13 +25,16 @@ class Clocker:
         cur = connection.cursor()
 
         try:
-            cur.execute('SELECT *\
+            cur.execute(
+                "SELECT *\
                          FROM employee\
-                         WHERE user_name = ?', (user_name,))
+                         WHERE user_name = ?",
+                (user_name,),
+            )
             user = cur.fetchone()
             cur.close()
 
-            if(user is not None):
+            if user is not None:
                 return True
             return False
 
@@ -54,22 +57,27 @@ class Clocker:
         cur = connection.cursor()
 
         try:
-            cur.execute('SELECT max(id) AS id, time_in, time_out\
+            cur.execute(
+                "SELECT max(id) AS id, time_in, time_out\
                          FROM time\
-                         WHERE user_name = ?', (user_name,))
+                         WHERE user_name = ?",
+                (user_name,),
+            )
 
             result = cur.fetchone()
             cur.close()
 
             # Base case:  The user has never once clocked in before
-            if(result[0] is None and (status == 'In' or status == 'in')):
+            if result[0] is None and (status == "In" or status == "in"):
                 return True
 
             # If clocking In make sure the users last record has something recorded in the "clock_out" column.
             # If clocking Out make sure the users last record has something recorder in "clock_in" but not "clock_out"
-            if((status == 'In' or status == 'in') and result[2] is not None):
-                return True
-            elif((status == 'Out' or status == 'out') and result[1] is not None and result[2] is None):
+            if (status == "In" or status == "in") and result[2] is not None or (
+                (status == "Out" or status == "out")
+                and result[1] is not None
+                and result[2] is None
+            ):
                 return True
 
             print(user_name + " is not able to clock " + status)  # DEBUG
@@ -94,17 +102,26 @@ class Clocker:
         dt = datetime.now()
 
         try:
-            if(status == 'In' or status == 'in'):
-                cur.execute('INSERT INTO time (time_in, user_name)\
-                             VALUES (?, ?)', (dt, user_name))
-            elif(status == "Out" or status == 'out'):
-                cur.execute('SELECT max(id)\
+            if status == "In" or status == "in":
+                cur.execute(
+                    "INSERT INTO time (time_in, user_name)\
+                             VALUES (?, ?)",
+                    (dt, user_name),
+                )
+            elif status == "Out" or status == "out":
+                cur.execute(
+                    "SELECT max(id)\
                              FROM time\
-                             WHERE user_name = ?', (user_name,))
+                             WHERE user_name = ?",
+                    (user_name,),
+                )
                 result = cur.fetchone()
-                cur.execute('UPDATE time\
+                cur.execute(
+                    "UPDATE time\
                              SET time = ?\
-                             WHERE id = ?', (dt, result[0]))
+                             WHERE id = ?",
+                    (dt, result[0]),
+                )
 
             cur.close()
             connection.commit()

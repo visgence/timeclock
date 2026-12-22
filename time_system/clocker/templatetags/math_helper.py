@@ -1,5 +1,6 @@
 from django import template
 from decimal import *
+
 register = template.Library()
 
 
@@ -7,4 +8,4 @@ register = template.Library()
 @register.filter
 def to_hour(value):
     # setcontext(myothercontext)
-    return Decimal(Decimal(value) / 3600).quantize(Decimal('1.00'))
+    return Decimal(Decimal(value) / 3600).quantize(Decimal("1.00"))
