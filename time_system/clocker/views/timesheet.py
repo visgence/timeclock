@@ -152,7 +152,7 @@ class TimesheetView(View):
         end = from_timestamp(timesheet.end).date()
         empUsername = timesheet.employee.username
 
-        pay_data = getPayPeriod(str(start), str(end), empUsername, timesheet.hourly_rate)
+        pay_data = get_pay_period(str(start), str(end), empUsername, timesheet.hourly_rate)
         return render(request, 'timesheetPayData.html', pay_data)
 
     def put(self, request, timesheet_id):
@@ -185,11 +185,11 @@ def total_hours(request):
     end_time = request.POST.get('to')
     user_name = request.POST.get('user_name')
 
-    pay_data = getPayPeriod(start_time, end_time, user_name)
+    pay_data = get_pay_period(start_time, end_time, user_name)
     return render(request, 'total_hours.html', pay_data)
 
 
-def getPayPeriod(start_time, end_time, user_name, hourly_rate=None):
+def get_pay_period(start_time, end_time, user_name, hourly_rate=None):
 
     employee = Employee.objects.get(username=user_name)
     if not isinstance(hourly_rate, Decimal):
@@ -233,39 +233,47 @@ def getPayPeriod(start_time, end_time, user_name, hourly_rate=None):
     week = deepcopy(weekDefaults)
     week['week_start'] = week_begin
     week['week_end'] = week_end
+
+    error_message = None
+    
     for single_date in [d for d in (period_begin + timedelta(n) for n in range(day_count)) if d <= end_date]:
 
-        single_date = date(single_date.year, single_date.month, single_date.day)
-        daily_info = get_daily_hours(single_date, start_date, end_date, user_name)
+        try:
+            single_date = date(single_date.year, single_date.month, single_date.day)
+            daily_info = get_daily_hours(single_date, start_date, end_date, user_name)
 
-        # If we just now will breach 40 hours seperate the hours leading up to 40 and the hours past 40 accordingly
-        if week['weekly_total'] < Decimal(40.0) and week['weekly_total']+daily_info['daily_adjusted'] >= Decimal(40.0):
-            adjusted = Decimal(40.0) - week['weekly_total']
-            week['weekly_regular_hours'] += adjusted
-            pay_period['period_regular'] += adjusted
+            # If we just now will breach 40 hours seperate the hours leading up to 40 and the hours past 40 accordingly
+            if week['weekly_total'] < Decimal(40.0) and week['weekly_total']+daily_info['daily_adjusted'] >= Decimal(40.0):
+                adjusted = Decimal(40.0) - week['weekly_total']
+                week['weekly_regular_hours'] += adjusted
+                pay_period['period_regular'] += adjusted
 
-            overtime = (week['weekly_total']+daily_info['daily_adjusted']) - Decimal(40.0)
-            week['weekly_overtime'] += overtime
-            pay_period['period_overtime'] += overtime
-        # If we're already in overtime just store it.
-        elif week['weekly_total'] >= Decimal(40.0):
-            week['weekly_overtime'] += daily_info['daily_adjusted']
-            pay_period['period_overtime'] += daily_info['daily_adjusted']
-        else:
-            week['weekly_regular_hours'] += daily_info['daily_adjusted']
-            pay_period['period_regular'] += daily_info['daily_adjusted']
+                overtime = (week['weekly_total']+daily_info['daily_adjusted']) - Decimal(40.0)
+                week['weekly_overtime'] += overtime
+                pay_period['period_overtime'] += overtime
+            # If we're already in overtime just store it.
+            elif week['weekly_total'] >= Decimal(40.0):
+                week['weekly_overtime'] += daily_info['daily_adjusted']
+                pay_period['period_overtime'] += daily_info['daily_adjusted']
+            else:
+                week['weekly_regular_hours'] += daily_info['daily_adjusted']
+                pay_period['period_regular'] += daily_info['daily_adjusted']
 
-        week['weekly_total'] += daily_info['daily_total']
-        week['days'].append(daily_info)
-        pay_period['period_total'] += daily_info['daily_total']
+            week['weekly_total'] += daily_info['daily_total']
+            week['days'].append(daily_info)
+            pay_period['period_total'] += daily_info['daily_total']
 
-        if(single_date >= week_end or single_date >= end_date.date()):
-            pay_period['weekly_info'].append(week)
-            week_begin = week_end + timedelta(days=1)
-            week_end = week_begin + timedelta(days=6)
-            week = deepcopy(weekDefaults)
-            week['week_start'] = week_begin
-            week['week_end'] = week_end
+            if(single_date >= week_end or single_date >= end_date.date()):
+                pay_period['weekly_info'].append(week)
+                week_begin = week_end + timedelta(days=1)
+                week_end = week_begin + timedelta(days=6)
+                week = deepcopy(weekDefaults)
+                week['week_start'] = week_begin
+                week['week_end'] = week_end
+        except Exception as e:
+            logger.error(e)
+            error_message = str(e)
+
 
     pay_period['period_adjusted'] = pay_period['period_adjusted'] - pay_period['period_overtime']
 
@@ -280,7 +288,8 @@ def getPayPeriod(start_time, end_time, user_name, hourly_rate=None):
         'employee': employee,
         'overtime_rate': overtime_rate,
         'hourly_rate': hourly_rate,
-        'total': total
+        'total': total,
+        'error_message': error_message,
     }
 
 

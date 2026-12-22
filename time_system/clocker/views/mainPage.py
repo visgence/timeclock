@@ -2,7 +2,7 @@ import logging
 from datetime import date, timedelta
 
 from clocker.models import Employee
-from clocker.views.timesheet import getPayPeriod
+from clocker.views.timesheet import get_pay_period
 from django.shortcuts import render
 from django.utils import timezone
 from find_missing import findMissing
@@ -35,7 +35,8 @@ def mainPage(request):
     today = timezone.localdate()
     start_week = today - timedelta(today.weekday())
     end_week = start_week + timedelta(7)
-    period_data = getPayPeriod(
+    
+    period_data = get_pay_period(
         start_week.strftime("%Y-%m-%d"),
         end_week.strftime("%Y-%m-%d"),
         employee.username,
@@ -61,6 +62,7 @@ def mainPage(request):
         "weekly_overtime": period_data["pay_period"]["period_overtime"],
         "missing_shifts": missing_shifts,
         "enable_jobs": ENABLE_JOBS,
+        "error_message": period_data["error_message"],
     }
 
     return render(request, "mainPage.html", context)

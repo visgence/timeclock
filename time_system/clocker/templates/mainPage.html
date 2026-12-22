@@ -29,6 +29,11 @@
             </ul>
         </div>
     {% endif %}
+    {% if error_message %}
+        <div class="alert alert-danger">
+            {{ error_message }}
+        </div>
+    {% endif %}
     <form name="clocker" class="clocker-form" method="post" action="{% url 'clock-employee' %}">
 		{% csrf_token %}
 			<div class="clocker-container">
