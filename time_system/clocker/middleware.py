@@ -34,9 +34,8 @@ class CheckAccess(MiddlewareMixin):
 
     def process_response(self, request, response):
 
-        if request.is_ajax():
-            if response.status_code == 302:
-                dump = {'status': 302, 'location': response['location']}
-                resp = HttpResponse(json.dumps(dump), content_type="application/json")
-                response = resp
+        if request.is_ajax() and response.status_code == 302:
+            dump = {'status': 302, 'location': response['location']}
+            resp = HttpResponse(json.dumps(dump), content_type="application/json")
+            response = resp
         return response

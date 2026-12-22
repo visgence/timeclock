@@ -50,7 +50,7 @@ def parse_iso(value):
     """
     parsed = parse_datetime(value)
     if parsed is None or timezone.is_naive(parsed):
-        raise ValueError("'%s' is not an ISO 8601 datetime with a UTC offset." % value)
+        raise ValueError(f"'{value}' is not an ISO 8601 datetime with a UTC offset.")
     return parsed
 
 
