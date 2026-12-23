@@ -8,13 +8,13 @@ import datetime
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('clocker', '0001_initial'),
+        ("clocker", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='employee',
-            name='date_joined',
+            model_name="employee",
+            name="date_joined",
             field=models.DateTimeField(default=datetime.datetime.now),
         ),
     ]

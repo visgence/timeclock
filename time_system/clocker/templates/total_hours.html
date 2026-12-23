@@ -3,6 +3,7 @@
     <head>
         {% load static %}
         <link rel="stylesheet" type="text/css" href="{% static "css/total_hours.css" %}">
+        <script src="{% static "js/localTime.js" %}"></script>
     </head>
 
 <body>
@@ -11,7 +12,7 @@
     </div>
     <div>
 
-        {% load math_helper %}
+        {% load math_helper time_helper %}
 
         <div id="hours-wrapper" class="clearfix">
             {% for week in pay_period.weekly_info%}
@@ -34,8 +35,8 @@
                                 <tr>
                                 {%ifequal shift.display_flag 'True'%}
                                     <td>{{day.date}}</td>
-                                    <td>{{shift.in}}</td>
-                                    <td>{{shift.out}}</td>
+                                    <td>{% local_time shift.in "time" day.date %}</td>
+                                    <td>{% local_time shift.out "time" day.date %}</td>
                                     <td class="numeric-column">{{shift.total}}</td>
                                     {% if forloop.last %}
                                         <td class="numeric-column">{{day.daily_total}}</td>
@@ -44,8 +45,8 @@
                                     {% endif %}
                                 {%else%}
                                     <td class="grey-label">{{day.date}}</td>
-                                    <td class="grey-label">{{shift.in}}</td>
-                                    <td class="grey-label">{{shift.out}}</td>
+                                    <td class="grey-label">{% local_time shift.in "time" day.date %}</td>
+                                    <td class="grey-label">{% local_time shift.out "time" day.date %}</td>
                                     <td class="grey-label numeric-column">{{shift.total}}</td>
                                     {% if forloop.last %}
                                         <td class="grey-label numeric-column">{{day.daily_total}}</td>

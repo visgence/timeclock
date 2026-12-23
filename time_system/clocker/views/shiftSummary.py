@@ -1,4 +1,8 @@
-from django.http import HttpResponseRedirect, HttpResponseServerError, HttpResponseForbidden
+from django.http import (
+    HttpResponseRedirect,
+    HttpResponseServerError,
+    HttpResponseForbidden,
+)
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -19,47 +23,56 @@ def summary(request):
     employee = request.user
 
     try:
-        jsonData = json.loads(request.POST['jsonData'])
+        jsonData = json.loads(request.POST["jsonData"])
     except Exception:
         transaction.rollback()
         return HttpResponseServerError("Error getting json data for shift summary")
 
     try:
-        shift = Shift.objects.get(id=jsonData['shift_id'], employee=employee)
+        shift = Shift.objects.get(id=jsonData["shift_id"], employee=employee)
     except Shift.DoesNotExist:
         transaction.rollback()
-        return HttpResponseServerError("Error getting shift while creating shift summary for employee %s" % str(employee))
+        return HttpResponseServerError(
+            "Error getting shift while creating shift summary for employee %s"
+            % str(employee)
+        )
 
     # Delete previously saved summaries since we're about to replace them
     ShiftSummary.objects.filter(shift=shift).delete()
 
-    for summary in jsonData['shift_summary']:
-        kwargs = {'employee': employee, 'shift': shift}
-        kwargs['miles'] = summary['miles']
-        kwargs['hours'] = summary['hours']
-        kwargs['note'] = summary['notes']
+    for summary in jsonData["shift_summary"]:
+        kwargs = {"employee": employee, "shift": shift}
+        kwargs["miles"] = summary["miles"]
+        kwargs["hours"] = summary["hours"]
+        kwargs["note"] = summary["notes"]
         try:
-            kwargs['job'] = Job.objects.get(id=summary['job_id'])
+            kwargs["job"] = Job.objects.get(id=summary["job_id"])
         except Job.DoesNotExist:
             transaction.rollback()
-            return HttpResponseServerError("Error getting job while creating shift summary for employee %s" % str(employee))
+            return HttpResponseServerError(
+                "Error getting job while creating shift summary for employee %s"
+                % str(employee)
+            )
 
         shift_summary = ShiftSummary(**kwargs)
         try:
             shift_summary.full_clean()
         except ValidationError as e:
             transaction.rollback()
-            msg = "New shift summary didn't pass validation for employee %s: %s" % (str(employee), str(e))
+            msg = "New shift summary didn't pass validation for employee %s: %s" % (
+                str(employee),
+                str(e),
+            )
             return HttpResponseServerError(msg)
 
-        desc = kwargs['note'].strip()
+        desc = kwargs["note"].strip()
         if len(desc) < 1:
             msg = "Please enter in a description in all fields that have hours."
             return HttpResponseServerError(msg)
         shift_summary.save()
 
     transaction.commit()
-    return HttpResponseRedirect('/timeclock/')
+    return HttpResponseRedirect("/timeclock/")
 
 
 def renderSummary(request, id):
@@ -75,17 +88,19 @@ def renderSummary(request, id):
         shift = Shift.objects.get(id=id)
         shiftEmployee = shift.employee
     except Shift.DoesNotExist:
-        return HttpResponseServerError('Shift does not exist for id %s' % str(id))
+        return HttpResponseServerError("Shift does not exist for id %s" % str(id))
 
     owner = True
     if not request.user.is_superuser and request.user != shift.employee:
-        return HttpResponseForbidden('Permission denied')
+        return HttpResponseForbidden("Permission denied")
     elif request.user != shift.employee:
         owner = False
 
     # Only complete shifts can have summaries
     if shift.time_out is None:
-        return HttpResponseServerError('You cannot complete any summaries for a shift where you are not clocked out yet.')
+        return HttpResponseServerError(
+            "You cannot complete any summaries for a shift where you are not clocked out yet."
+        )
 
     timeDiff = shift.time_out - shift.time_in
     totalTime = roundSeconds(timeDiff.total_seconds())
@@ -97,27 +112,27 @@ def renderSummary(request, id):
 
     jobData = []
     for j in jobs:
-        job = {'job': j}
+        job = {"job": j}
         try:
             summary = ShiftSummary.objects.get(shift=shift, job=j)
         except ShiftSummary.DoesNotExist:
             jobData.append(job)
             continue
 
-        job['hours'] = summary.hours
-        job['miles'] = summary.miles
-        job['note'] = summary.note
+        job["hours"] = summary.hours
+        job["miles"] = summary.miles
+        job["note"] = summary.note
         jobData.append(job)
 
     context = {
-        'totalTime': totalTime,
-        'jobData': jobData,
-        'shift': shift,
-        'summaries': summaries,
-        'shiftEmployee': shiftEmployee,
-        'owner': owner
+        "totalTime": totalTime,
+        "jobData": jobData,
+        "shift": shift,
+        "summaries": summaries,
+        "shiftEmployee": shiftEmployee,
+        "owner": owner,
     }
-    return render(request, 'shiftSummary.html', context)
+    return render(request, "shiftSummary.html", context)
 
 
 def roundSeconds(seconds):
@@ -130,7 +145,7 @@ def roundSeconds(seconds):
     minutes = seconds / 60
     remainder = seconds % 60
 
-    if(remainder >= 30):
+    if remainder >= 30:
         minutes += 1
 
     return minutes * 60

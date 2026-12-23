@@ -46,6 +46,7 @@
             $('.job-spinners').show();
             $.post("{% url 'missing-shifts' %}", data, function(resp) {
                 $('#shifts').html(resp);
+                localizeTimes($('#shifts').get(0));
             })
             .fail(function(resp) {
                 $('#jobs').html("Something unexpected occured while loading the missing shifts.");

@@ -1,4 +1,5 @@
 from django.views.generic.base import TemplateView
+
 try:
     import simplejson as json
 except ImportError:
@@ -14,7 +15,7 @@ class ManageView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super(ManageView, self).get_context_data(**kwargs)
-        context['app'] = self.app
-        context['model'] = self.model
-        context['employee'] = json.dumps(self.request.user.toDict())
+        context["app"] = self.app
+        context["model"] = self.model
+        context["employee"] = json.dumps(self.request.user.toDict())
         return context

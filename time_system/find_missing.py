@@ -1,25 +1,27 @@
 #!/usr/bin/env python
+import logging
 import os
 import re
 import sys
-import time
-from datetime import datetime
+from datetime import timedelta
+
 import django
-import logging
+
 logger = logging.getLogger(__name__)
 # local imports
 from clocker.models import Shift, ShiftSummary
 
 program_path = os.path.realpath(__file__)
-APP_PATH = re.sub('settings.py[c]*$', '', program_path)
-sys.path.append(os.path.join(APP_PATH, 'time_system'))
-os.environ['DJANGO_SETTINGS_MODULE'] = 'settings'
+APP_PATH = re.sub("settings.py[c]*$", "", program_path)
+sys.path.append(os.path.join(APP_PATH, "time_system"))
+os.environ["DJANGO_SETTINGS_MODULE"] = "settings"
 django.setup()
 
 
 def findMissing():
-    month = 3600*24*31
-    start = datetime.fromtimestamp(time.time()-month)
+    from django.utils import timezone
+
+    start = timezone.now() - timedelta(days=31)
     shifts = Shift.objects.filter(time_in__gte=start).exclude(time_out=None)
     shiftsArr = []
     for s in shifts:

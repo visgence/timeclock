@@ -1,4 +1,5 @@
 {%extends "base.html"%}
+{% load time_helper %}
 
 {%block additional-headers%}
 {% load static %}
@@ -23,9 +24,14 @@
             You have some missing shift summaries:
             <ul>
                 {% for shift in missing_shifts %}
-                    <li><a href="summary/{{shift.link}}">{{shift.date}}</a></li>
+                    <li><a href="summary/{{shift.link}}">{% local_time shift.date %}</a></li>
                 {% endfor %}
             </ul>
+        </div>
+    {% endif %}
+    {% if error_message %}
+        <div class="alert alert-danger">
+            {{ error_message }}
         </div>
     {% endif %}
     <form name="clocker" class="clocker-form" method="post" action="{% url 'clock-employee' %}">
@@ -44,7 +50,7 @@
 	<div class="message">
 
         {{ message }}
-        {{ timeStamp }}
+        {% local_time timeStamp %}
 
 	</div> <!--End message-->
 
@@ -190,6 +196,7 @@
             $('.job-spinners').show();
             $.post("{% url 'job-breakdown' %}", data, function(resp) {
                 $('#jobs').html(resp);
+                localizeTimes($('#jobs').get(0));
                 var jobCheck = $('#toggle-active-jobs');
                 if($(jobCheck).prop('checked'))
                     $(jobCheck).trigger('change');

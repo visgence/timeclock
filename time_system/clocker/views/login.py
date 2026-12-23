@@ -13,9 +13,9 @@ def renderLogin(request, context={}):
 
     user = request.user
     if user.is_authenticated and user.is_active:
-        return HttpResponseRedirect('/timeclock/')
+        return HttpResponseRedirect("/timeclock/")
 
-    return render(request, 'login.html', context)
+    return render(request, "login.html", context)
 
 
 @login_exempt
@@ -23,20 +23,20 @@ def loginUser(request):
     """Logs a user into the app if they provide the proper username and password."""
 
     # TODO: proper 404 handling
-    if request.method != 'POST':
-        return HttpResponse('404')
+    if request.method != "POST":
+        return HttpResponse("404")
 
-    username = request.POST.get("username", '')
-    password = request.POST.get("password", '')
+    username = request.POST.get("username", "")
+    password = request.POST.get("password", "")
     user = authenticate(username=username, password=password)
     if user is None:
-        return renderLogin(request, {'error': "Incorrect username or password"})
+        return renderLogin(request, {"error": "Incorrect username or password"})
 
     if not user.is_active:
-        return renderLogin(request, {'error': "User is deactivated"})
+        return renderLogin(request, {"error": "User is deactivated"})
 
     login(request, user)
-    return HttpResponseRedirect('/timeclock/')
+    return HttpResponseRedirect("/timeclock/")
 
 
 @login_exempt
