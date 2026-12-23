@@ -73,10 +73,14 @@ class Clocker:
 
             # If clocking In make sure the users last record has something recorded in the "clock_out" column.
             # If clocking Out make sure the users last record has something recorder in "clock_in" but not "clock_out"
-            if (status == "In" or status == "in") and result[2] is not None or (
-                (status == "Out" or status == "out")
-                and result[1] is not None
-                and result[2] is None
+            if (
+                (status == "In" or status == "in")
+                and result[2] is not None
+                or (
+                    (status == "Out" or status == "out")
+                    and result[1] is not None
+                    and result[2] is None
+                )
             ):
                 return True
 

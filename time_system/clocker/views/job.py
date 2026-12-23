@@ -34,9 +34,7 @@ def jobBreakdown(request):
             try:
                 employees = employees.filter(username=employee, is_active=True)
             except Employee.DoesNotExist:
-                return HttpResponseBadRequest(
-                    "No employee with username %s" % str(employee)
-                )
+                return HttpResponseBadRequest(f"No employee with username {employee}")
 
     start = str(request.POST.get("start", None))
     end = str(request.POST.get("end", None))
@@ -48,8 +46,8 @@ def jobBreakdown(request):
     for i in breakdown["jobs"]:
         miles = Decimal(0.00)
         for j in breakdown["jobs"][i]["summaries"]:
-            miles += Decimal(j.miles) if j.miles else Decimal(0.00)
-            total += Decimal(j.miles) if j.miles else Decimal(0.00)
+            miles += Decimal(j.miles) if j.miles else Decimal(0)
+            total += Decimal(j.miles) if j.miles else Decimal(0)
         breakdown["jobs"][i]["total_miles"] = miles
     breakdown["total_miles"] = total
 

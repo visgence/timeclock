@@ -4,6 +4,7 @@ import re
 
 # System Imports
 from decimal import Decimal
+from typing import ClassVar
 
 # Local imports
 from chucho.models import ChuchoManager
@@ -126,7 +127,7 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
                 Q(first_name__icontains=m.group(2), last_name__icontains=m.group(1))
             )
 
-        m = re.match(pattern_username, search_str, re.I)
+        m = re.match(pattern_username, search_str, re.IGNORECASE)
         if m is not None:
             q_list.append(Q(username__icontains=m.group(1)))
             q_list.append(Q(first_name__icontains=m.group(1)))
@@ -172,17 +173,17 @@ class Employee(AbstractBaseUser):
 
     USERNAME_FIELD = "username"
 
-    column_options = {
+    column_options: ClassVar[dict] = {
         "id": {"grid_column": False},
         "password": {"_type": "password", "grid_column": False},
         "date_joined": {"grid_column": False},
         "last_login": {"grid_column": False, "_editable": False},
     }
 
-    search_fields = ["username", "first_name", "last_name"]
+    search_fields: ClassVar[list] = ["username", "first_name", "last_name"]
 
     class Meta:
-        ordering = ["username"]
+        ordering: ClassVar[list] = ["username"]
 
     def __unicode__(self):
 
@@ -433,14 +434,14 @@ class Shift(models.Model):
 
     objects = ShiftManager()
 
-    column_options = {"id": {"grid_column": False}}
+    column_options: ClassVar[dict] = {"id": {"grid_column": False}}
 
     # chucho omni search fields
-    search_fields = ["id", "employee", "time_in", "time_out"]
+    search_fields: ClassVar[list] = ["id", "employee", "time_in", "time_out"]
 
     class Meta:
         db_table = "Shift"
-        ordering = ["-time_in", "employee"]
+        ordering: ClassVar[list] = ["-time_in", "employee"]
 
     def __unicode__(self):
         data = (
@@ -482,7 +483,7 @@ class Shift(models.Model):
         else:
             self.hours = None
 
-        super(Shift, self).save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
     def can_view(self, user):
         """
@@ -495,12 +496,9 @@ class Shift(models.Model):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an auth user" % str(user))
+            raise TypeError(f"{user!s} is not an auth user")
 
-        if user.is_superuser or user == self.employee:
-            return True
-
-        return False
+        return user.is_superuser or user == self.employee
 
     def can_edit(self, user):
         """
@@ -513,12 +511,9 @@ class Shift(models.Model):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Employee" % str(user))
+            raise TypeError(f"{user!s} is not an Employee")
 
-        if user.is_superuser or user == self.employee:
-            return True
-
-        return False
+        return user.is_superuser or user == self.employee
 
 
 class ShiftSummaryManager(ChuchoManager):
@@ -534,13 +529,13 @@ class ShiftSummaryManager(ChuchoManager):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         try:
             u = self.get(id=pk)
         except ShiftSummary.DoesNotExist:
             raise ShiftSummary.DoesNotExist(
-                "A ShiftSummary does not exist for the primary key %s." % str(pk)
+                f"A ShiftSummary does not exist for the primary key {pk!s}."
             )
 
         if user.is_superuser or u.employee == user:
@@ -559,7 +554,7 @@ class ShiftSummaryManager(ChuchoManager):
 
         # Validate user object
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an auth user" % str(user))
+            raise TypeError(f"{user!s} is not an auth user")
 
         return True
 
@@ -587,7 +582,7 @@ class ShiftSummaryManager(ChuchoManager):
         ' Return: QuerySet of ShiftSummerys that are viewable by the specified User.
         """
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         if filter_args is not None and len(filter_args) > 0:
             objs = self.advanced_search(**filter_args)
@@ -612,14 +607,14 @@ class ShiftSummary(models.Model):
 
     objects = ShiftSummaryManager()
 
-    column_options = {"id": {"grid_column": False}}
+    column_options: ClassVar[dict] = {"id": {"grid_column": False}}
 
     # chucho omni search fields
-    search_fields = ["id", "job", "employee", "shift"]
+    search_fields: ClassVar[list] = ["id", "job", "employee", "shift"]
 
     class Meta:
         db_table = "Shift Summary"
-        ordering = ["shift", "employee", "job"]
+        ordering: ClassVar[list] = ["shift", "employee", "job"]
         unique_together = ("job", "shift")
 
     def __unicode__(self):
@@ -647,14 +642,12 @@ class JobManager(ChuchoManager):
         ' Return: Job identified by pk if user can edit it, otherwise None.
         """
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         try:
             u = self.get(id=pk)
         except Job.DoesNotExist:
-            raise Job.DoesNotExist(
-                "A Job does not exist for the primary key %s." % str(pk)
-            )
+            raise Job.DoesNotExist(f"A Job does not exist for the primary key {pk!s}")
 
         if user.is_superuser:
             return u
@@ -672,12 +665,9 @@ class JobManager(ChuchoManager):
 
         # Validate user object
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an auth user" % str(user))
+            raise TypeError(f"{user!s} is not an auth user")
 
-        if user.is_superuser:
-            return True
-
-        return False
+        return user.is_superuser
 
     def get_viewable(self, user, filter_args=None, omni=None):
         """
@@ -690,7 +680,7 @@ class JobManager(ChuchoManager):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         if filter_args is not None:
             objs = self.advanced_search(**filter_args)
@@ -737,14 +727,14 @@ class Job(models.Model):
 
     objects = JobManager()
 
-    column_options = {"id": {"grid_column": False}}
+    column_options: ClassVar[dict] = {"id": {"grid_column": False}}
 
     # chucho omni search fields
-    search_fields = ["id", "name", "description"]
+    search_fields: ClassVar[list] = ["id", "name", "description"]
 
     class Meta:
         db_table = "Job"
-        ordering = ["-is_active", "name"]
+        ordering: ClassVar[list] = ["-is_active", "name"]
 
     def __unicode__(self):
         return self.name
@@ -760,7 +750,7 @@ class Job(models.Model):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an auth user" % str(user))
+            raise TypeError(f"{user!s} is not an auth user")
 
         return True
 
@@ -783,7 +773,7 @@ class TimesheetManager(models.Manager):
     def get_viewable(self, user):
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         if user.is_superuser:
             return self.order_by("-id")[:50]
@@ -808,9 +798,7 @@ class TimesheetManager(models.Manager):
         )
         assert (
             timesheets.count() <= 0
-        ), "There is already a timesheet for employee %s for this pay period." % str(
-            ts.employee
-        )
+        ), f"There is already a timesheet for employee {ts.employee!s} for this pay period."
 
         ts.full_clean()
         ts.save()
@@ -842,7 +830,7 @@ class Timesheet(models.Model):
     objects = TimesheetManager()
 
     class Meta:
-        ordering = ["-end"]
+        ordering: ClassVar[list] = ["-end"]
 
     def toDict(self):
         myDict = {
