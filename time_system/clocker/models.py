@@ -38,12 +38,9 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
 
         # Validate user object
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an auth user" % str(user))
+            raise TypeError(f"{user!s} is not an auth user")
 
-        if user.is_superuser:
-            return True
-
-        return False
+        return user.is_superuser
 
     def get_viewable(self, user, filter_args=None, omni=None):
         """
@@ -69,7 +66,7 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
         ' Return: QuerySet of Employees that are viewable by the specified User.
         """
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         if filter_args is not None and len(filter_args) > 0:
             objs = self.advanced_search(**filter_args)
@@ -94,13 +91,13 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         try:
             u = self.get(id=pk)
         except Employee.DoesNotExist:
             raise Employee.DoesNotExist(
-                "An Employee does not exist for the primary key %s." % str(pk)
+                f"An Employee does not exist for the primary key {pk!s}."
             )
 
         if user.is_superuser:
@@ -115,13 +112,13 @@ class EmployeeManager(BaseUserManager, ChuchoManager):
         pattern_username = r"^\s*(.+)\s*$"
 
         q_list = []
-        m = re.match(pattern_name1, search_str, re.I)
+        m = re.match(pattern_name1, search_str, re.IGNORECASE)
         if m is not None:
             q_list.append(
                 Q(first_name__icontains=m.group(1), last_name__icontains=m.group(2))
             )
 
-        m = re.match(pattern_name2, search_str, re.I)
+        m = re.match(pattern_name2, search_str, re.IGNORECASE)
         if m is not None:
             q_list.append(
                 Q(first_name__icontains=m.group(2), last_name__icontains=m.group(1))
@@ -195,7 +192,7 @@ class Employee(AbstractBaseUser):
         self.first_name = self.first_name.strip()
         self.last_name = self.last_name.strip()
         self.username = self.username.strip()
-        super(Employee, self).save(*args, **kwargs)
+        super().save(*args, **kwargs)
 
     def toDict(self):
         return {
@@ -219,12 +216,9 @@ class Employee(AbstractBaseUser):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an auth user" % str(user))
+            raise TypeError(f"{user!s} is not an auth user")
 
-        if user.is_superuser or user == self:
-            return True
-
-        return False
+        return user.is_superuser or user == self
 
     def clock_in(self):
         """
@@ -242,7 +236,7 @@ class Employee(AbstractBaseUser):
             shift.full_clean()
             shift.save()
         except ValidationError as e:
-            msg = f"An error occured while clocking you in. {str(e)}"
+            msg = f"An error occured while clocking you in. {e!s}"
             raise ValidationError(msg)
 
         return shift
@@ -271,7 +265,7 @@ class Employee(AbstractBaseUser):
             shift.full_clean()
             shift.save()
         except ValidationError as e:
-            msg = "An error occured while clocking you out. %s" % str(e)
+            msg = f"An error occured while clocking you in. {e!s}"
             raise ValidationError(msg)
 
         return shift
@@ -324,7 +318,7 @@ class Employee(AbstractBaseUser):
         ' Returns: total hours worked on the job for the time range as a float.
         """
 
-        assert isinstance(job, Job), "%s is not a Job instance" % str(job)
+        assert isinstance(job, Job), f"{job!s} is not a Job instance"
 
         summaries = ShiftSummary.objects.filter(
             shift__deleted=False,
@@ -343,7 +337,7 @@ class Employee(AbstractBaseUser):
 class ShiftManager(ChuchoManager):
 
     def get_queryset(self):
-        return super(ShiftManager, self).get_queryset().filter(deleted=False)
+        return super().get_queryset().filter(deleted=False)
 
     def get_editable_by_pk(self, user, pk):
         """
@@ -357,13 +351,13 @@ class ShiftManager(ChuchoManager):
         """
 
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         try:
             u = self.get(id=pk)
         except Shift.DoesNotExist:
             raise Shift.DoesNotExist(
-                "A Shift does not exist for the primary key %s." % str(pk)
+                f"A Shift does not exist for the primary key {pk!s}."
             )
 
         if user.is_superuser or u.employee == user:
@@ -382,18 +376,18 @@ class ShiftManager(ChuchoManager):
 
         # Validate user object
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an auth user" % str(user))
+            raise TypeError(f"{user!s} is not an auth user")
 
         return True
 
     def get_viewable(self, user, filter_args=None, omni=None):
         """
-        ' Gets all ShiftSummerys that can be viewed or assigned by a specific AuthUser.
+        ' Gets all ShiftSummarys that can be viewed or assigned by a specific AuthUser.
         '
         ' Keyword Arguments:
-        '   user - User to filter viewable ShiftSummerys by.
+        '   user - User to filter viewable ShiftSummarys by.
         '
-        ' Return: QuerySet of ShiftSummerys that can be viewed by specified user.
+        ' Return: QuerySet of ShiftSummarys that can be viewed by specified user.
         """
         # TODO: Wrapper until we decide to differentiate this from editable.
         return self.get_editable(user, filter_args, omni)
@@ -410,7 +404,7 @@ class ShiftManager(ChuchoManager):
         ' Return: QuerySet of Shifts that are viewable by the specified User.
         """
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         if filter_args is not None and len(filter_args) > 0:
             objs = self.advanced_search(**filter_args)
@@ -519,13 +513,13 @@ class Shift(models.Model):
 class ShiftSummaryManager(ChuchoManager):
     def get_editable_by_pk(self, user, pk):
         """
-        ' Get's an instance of ShiftSummery specified by a pk if the given user is allowed to edit it.
+        ' Get's an instance of ShiftSummary specified by a pk if the given user is allowed to edit it.
         '
         ' Keyword Arguments:
         '   user - User to check if the user can be edited by them.
-        '   pk   - Primary key of ShiftSummery to get.
+        '   pk   - Primary key of ShiftSummary to get.
         '
-        ' Return: ShiftSummery identified by pk if user can edit it, otherwise None.
+        ' Return: ShiftSummary identified by pk if user can edit it, otherwise None.
         """
 
         if not isinstance(user, Employee):
@@ -560,12 +554,12 @@ class ShiftSummaryManager(ChuchoManager):
 
     def get_viewable(self, user, filter_args=None, omni=None):
         """
-        ' Gets all ShiftSummerys that can be viewed or assigned by a specific AuthUser.
+        ' Gets all ShiftSummarys that can be viewed or assigned by a specific AuthUser.
         '
         ' Keyword Arguments:
-        '   user - User to filter viewable ShiftSummerys by.
+        '   user - User to filter viewable ShiftSummarys by.
         '
-        ' Return: QuerySet of ShiftSummerys that can be viewed by specified user.
+        ' Return: QuerySet of ShiftSummarys that can be viewed by specified user.
         """
         # TODO: Wrapper until we decide to differentiate this from editable.
         return self.get_editable(user, filter_args, omni)
@@ -579,7 +573,7 @@ class ShiftSummaryManager(ChuchoManager):
         ' Keyword Arguments:
         '   user - User to filter editable employees by.
         '
-        ' Return: QuerySet of ShiftSummerys that are viewable by the specified User.
+        ' Return: QuerySet of ShiftSummarys that are viewable by the specified User.
         """
         if not isinstance(user, Employee):
             raise TypeError(f"{user!s} is not an Auth User")
@@ -703,7 +697,7 @@ class JobManager(ChuchoManager):
         ' Return: QuerySet of Jobs that are viewable by the specified User.
         """
         if not isinstance(user, Employee):
-            raise TypeError("%s is not an Auth User" % str(user))
+            raise TypeError(f"{user!s} is not an Auth User")
 
         if user.is_superuser:
             if filter_args is not None and len(filter_args) > 0:
