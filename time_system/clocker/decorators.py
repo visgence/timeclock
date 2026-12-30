@@ -1,5 +1,3 @@
-
-
 def register(*decorators):
     """
     Nifty snippet that takes an args of decorators for a method and calls them appropriately while setting a _decorators property on the original method.

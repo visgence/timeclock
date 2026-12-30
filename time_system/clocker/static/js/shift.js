@@ -7,10 +7,13 @@ $(() => {
         const dayLabels = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
         this.id = ko.observable();
+        // time_in and time_out are ISO strings, the labels and inputs are in the browser's timezone.
         this.time_in = ko.observable();
         this.time_in_label = ko.observable();
         this.time_out_label = ko.observable();
         this.time_out = ko.observable();
+        this.time_in_input = ko.observable();
+        this.time_out_input = ko.observable();
         this.hours = ko.observable();
         this.employee = ko.observable();
 
@@ -31,10 +34,12 @@ $(() => {
             }
             if (consts.hasOwnProperty('time_in')) {
                 this.time_in(consts.time_in);
+                this.time_in_input(toPickerValue(consts.time_in));
                 this.time_in_label(this.formatDateString(consts.time_in));
             }
             if (consts.hasOwnProperty('time_out')) {
                 this.time_out(consts.time_out);
+                this.time_out_input(toPickerValue(consts.time_out));
                 this.time_out_label(this.formatDateString(consts.time_out));
             }
             if (consts.hasOwnProperty('hours')) {
@@ -125,12 +130,20 @@ $(() => {
         this.update = function () {
             let url = shiftUrl;
             let requestType = 'POST';
-            const data = this.shiftToEdit().toDict();
+            const edited = this.shiftToEdit();
+            const data = edited.toDict();
+            data.time_in = fromPickerValue(edited.time_in_input(), edited.time_in());
+            data.time_out = fromPickerValue(edited.time_out_input(), edited.time_out());
             const csrf = $('input[name="csrfmiddlewaretoken"]').val();
 
             if (data.id) {
                 url += data.id + '/';
                 requestType = 'PUT';
+            }
+
+            if (data.time_in === undefined || data.time_out === undefined) {
+                alert('Shift Times Must Be In The Format mm/dd/yyyy hh:mm:ss');
+                return;
             }
 
             const startingTimestampToBeSaved = new Date(data.time_in).getTime();
@@ -139,12 +152,12 @@ $(() => {
 
 
             if (startingTimestampToBeSaved > endingTimestampToBeSaved && endingTimestampToBeSaved !== 0) {
-                alert('Time In Cannot Be After Time Out, Check Shift On:\n' + data.time_in);
+                alert('Time In Cannot Be After Time Out, Check Shift On:\n' + edited.time_in_input());
                 return;
             }
 
             if ((startingTimestampToBeSaved > currentDate) || (endingTimestampToBeSaved > currentDate)) {
-                alert('Shift Time(s) Cannot Be In the Future, Check Shift On:\n' + data.time_out);
+                alert('Shift Time(s) Cannot Be In the Future, Check Shift On:\n' + edited.time_out_input());
                 return;
             }
 

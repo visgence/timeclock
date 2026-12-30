@@ -1,4 +1,3 @@
-
 from .settings import SESSION_TIMEOUT
 
 

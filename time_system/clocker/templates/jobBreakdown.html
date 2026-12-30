@@ -3,7 +3,7 @@
     <script src="{% static "js/jobBreakdown.js" %}"></script>
 {%endblock additional-headers%}
 
-{% load math_helper %} {% load static %} {% for job, data in jobsBreakdown.jobs.items %}
+{% load math_helper time_helper %} {% load static %} {% for job, data in jobsBreakdown.jobs.items %}
 <div class=" job-breakdown" data-active="{{data.active}}" {% if not data.active %}style="display:none"{% endif %}>
     <label>
             {% if data.hours != "0.00" %}
@@ -58,7 +58,7 @@
             <tr>
                 <!-- <td><span class="badge" style="background-color: {{summary.employee.color}}">&nbsp;</span></td> -->
                 <td><a href="summary/{{summary.shift.id}}">
-                  {{summary.shift.time_in}}
+                  {% local_time summary.shift.time_in "date" %}
                 </a></td>
                 <td>{{summary.hours|to_hour}}</td>
                 <td><span class="label" style="color: #000; background-color: {{summary.employee.color}}">

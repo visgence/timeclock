@@ -1,4 +1,3 @@
-
 # Django imports
 from django.views.generic.base import View
 from django.http import HttpResponse
@@ -15,22 +14,20 @@ except ImportError:
 
 class EmployeeView(View):
 
-    returnData = {
-        "errors": []
-    }
+    returnData = {"errors": []}
 
     # Place holder view until we need it
 
 
 class EmployeesView(View):
 
-    returnData = {
-        "errors": []
-    }
+    returnData = {"errors": []}
 
     def get(self, request):
 
         employees = Employee.objects.get_editable(request.user)
-        self.returnData['employees'] = [e.toDict() for e in employees]
+        self.returnData["employees"] = [e.toDict() for e in employees]
 
-        return HttpResponse(json.dumps(self.returnData, indent=4), content_type="application/json")
+        return HttpResponse(
+            json.dumps(self.returnData, indent=4), content_type="application/json"
+        )

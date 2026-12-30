@@ -1,4 +1,5 @@
 {%extends "base.html"%}
+{% load time_helper %}
 
 {% block additional-headers %}
 {% load static %}
@@ -13,7 +14,7 @@
 {%block content%}
 <div >
 
-    <span class="shiftInOut">{{shiftEmployee}}: {{shift.time_in}} - {{shift.time_out}}</span>
+    <span class="shiftInOut">{{shiftEmployee}}: {% local_time shift.time_in %} - {% local_time shift.time_out %}</span>
 
     {%if totalTime < 1 %}
         <div class="alert alert-warning">

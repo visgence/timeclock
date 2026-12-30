@@ -1,4 +1,4 @@
-{% load math_helper %}
+{% load math_helper time_helper %}
 
 {% for week in pay_period.weekly_info%}
 <table class="table table-striped">
@@ -20,8 +20,8 @@
                 <tr>
                 {%ifequal shift.display_flag 'True'%}
                     <td>{{day.date}}</td>
-                    <td>{{shift.in}}</td>
-                    <td>{{shift.out}}</td>
+                    <td>{% local_time shift.in "time" day.date %}</td>
+                    <td>{% local_time shift.out "time" day.date %}</td>
                     <td class="numeric-column">{{shift.total}}</td>
                     {% if forloop.last %}
                         <td class="numeric-column">{{day.daily_total}}</td>
@@ -30,8 +30,8 @@
                     {% endif %}
                 {%else%}
                     <td class="grey-label">{{day.date}}</td>
-                    <td class="grey-label">{{shift.in}}</td>
-                    <td class="grey-label">{{shift.out}}</td>
+                    <td class="grey-label">{% local_time shift.in "time" day.date %}</td>
+                    <td class="grey-label">{% local_time shift.out "time" day.date %}</td>
                     <td class="numeric-column grey-label">{{shift.total}}</td>
                     {% if forloop.last %}
                         <td class="numeric-column grey-label">{{day.daily_total}}</td>
