@@ -106,6 +106,12 @@ run `docker compose build` and `docker compose up` from base directory
 OR
 run `podman-compose build` and `podman-compose up` from base directory
 
+To load fixtures (users, jobs, etc.):
+
+- Connect to the running timeclock container (`podman exec -ti timeclock-timeclock-server-1 /bin/bash` or `docker exec -ti timeclock-timeclock-server-1 /bin/bash`)
+- `cd time_system/time_system`
+- `python ./manage.py setup`
+
 go to `localhost:8000` in browser
 
 You can log in with username: `admin`, password: `password`
